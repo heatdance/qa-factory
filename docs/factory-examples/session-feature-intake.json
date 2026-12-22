@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "example": true,
+  "key": "SHOP-142",
+  "kind": "feature",
+  "state": "intake_pending",
+  "steps": {
+    "intake": {
+      "state": "waiting",
+      "story": null,
+      "started": "2026-12-07 13:02",
+      "ended": null,
+      "note": "kind and scope proposed; waiting for the operator"
+    }
+  },
+  "stories": [],
+  "suite": {
+    "pack": null,
+    "state": null,
+    "ref": null
+  },
+  "waiting_for": null
+}

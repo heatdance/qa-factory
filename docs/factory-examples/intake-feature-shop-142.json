@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "example": true,
+  "key": "SHOP-142",
+  "kind": "feature",
+  "title": "Purchase limit per product",
+  "materials": [
+    {
+      "type": "spec",
+      "ref": "openspec/changes/purchase-limit",
+      "note": "reviewed by QA: P1-P3, assumptions decided, 0 open questions",
+      "reviewed": true
+    },
+    {
+      "type": "ticket",
+      "ref": "SHOP-142",
+      "note": "linked",
+      "reviewed": true
+    },
+    {
+      "type": "words",
+      "ref": "operator, this chat",
+      "note": "2 notes",
+      "reviewed": true
+    }
+  ],
+  "scope": [
+    {
+      "area": "catalogue service: limit field, validation, import",
+      "in_scope": true,
+      "note": ""
+    },
+    {
+      "area": "admin product editor: field, copy, CSV",
+      "in_scope": true,
+      "note": ""
+    },
+    {
+      "area": "checkout checks",
+      "in_scope": false,
+      "note": "another ticket"
+    }
+  ],
+  "route": "feature-qa",
+  "stories_expected": "several",
+  "questions": [
+    {
+      "text": "Is a quantity above the limit a refusal or a warning?",
+      "source": "spec, assumption 7",
+      "answer": "refusal, as the spec says"
+    }
+  ],
+  "confirmed": {
+    "by_operator": true,
+    "at": "2026-12-07 13:03"
+  }
+}

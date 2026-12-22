@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "example": true,
+  "key": "SHOP-142",
+  "kind": "feature",
+  "state": "waiting_agent",
+  "steps": {
+    "intake": {
+      "state": "done",
+      "story": null,
+      "started": "2026-12-07 13:02",
+      "ended": "2026-12-07 13:03",
+      "note": ""
+    },
+    "coverage": {
+      "state": "done",
+      "story": null,
+      "started": "2026-12-07 13:03",
+      "ended": "2026-12-07 13:11",
+      "note": "34 scenarios, 77 tests"
+    },
+    "coverage_review": {
+      "state": "done",
+      "story": null,
+      "started": "2026-12-07 13:11",
+      "ended": "2026-12-07 13:20",
+      "note": "approved"
+    },
+    "tests_first@S1": {
+      "state": "done",
+      "story": "S1",
+      "started": "2026-12-07 13:20",
+      "ended": "2026-12-07 15:00",
+      "note": "repro done"
+    },
+    "code@S1": {
+      "state": "done",
+      "story": "S1",
+      "started": "2026-12-07 15:00",
+      "ended": "2026-12-07 17:40",
+      "note": "texts done"
+    },
+    "acceptance@S1": {
+      "state": "done",
+      "story": "S1",
+      "started": "2026-12-07 17:40",
+      "ended": "2026-12-07 18:10",
+      "note": "approved"
+    },
+    "qa_walk@S1": {
+      "state": "waiting",
+      "story": "S1",
+      "started": "2026-12-07 18:10",
+      "ended": null,
+      "note": "waits for the orchestrator; brief: runs/SHOP-142/qa/S1/brief-qa_walk.md"
+    }
+  },
+  "stories": [
+    {
+      "id": "S1",
+      "title": "Store the limit and show it in the product editor",
+      "tests": 21
+    },
+    {
+      "id": "S2",
+      "title": "Refuse a quantity above the limit",
+      "tests": 39
+    }
+  ],
+  "suite": {
+    "pack": null,
+    "state": null,
+    "ref": null
+  },
+  "waiting_for": {
+    "step": "qa_walk",
+    "story": "S1",
+    "since": "2026-12-07 18:10",
+    "brief": "runs/SHOP-142/qa/S1/brief-qa_walk.md"
+  }
+}

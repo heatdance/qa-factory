@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "example": true,
+  "key": "SHOP-142",
+  "kind": "feature",
+  "state": "waiting_gate",
+  "steps": {
+    "intake": {
+      "state": "done",
+      "story": null,
+      "started": "2026-12-07 13:02",
+      "ended": "2026-12-07 13:03",
+      "note": ""
+    },
+    "coverage": {
+      "state": "done",
+      "story": null,
+      "started": "2026-12-07 13:03",
+      "ended": "2026-12-07 13:11",
+      "note": "34 scenarios, 77 tests"
+    },
+    "coverage_review": {
+      "state": "waiting",
+      "story": null,
+      "started": "2026-12-07 13:11",
+      "ended": null,
+      "note": "stories S1 21, S2 39, S3 17"
+    }
+  },
+  "stories": [
+    {
+      "id": "S1",
+      "title": "Store the limit and show it in the product editor",
+      "tests": 21
+    },
+    {
+      "id": "S2",
+      "title": "Refuse a quantity above the limit",
+      "tests": 39
+    },
+    {
+      "id": "S3",
+      "title": "Lifecycle and channels",
+      "tests": 17
+    }
+  ],
+  "suite": {
+    "pack": "SHOP-142",
+    "state": "local",
+    "ref": "regression[SHOP-142]"
+  },
+  "waiting_for": {
+    "gate": "coverage",
+    "story": null,
+    "since": "2026-12-07 13:11"
+  },
+  "pid": 4242
+}

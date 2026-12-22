@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "example": true,
+  "key": "SHOP-0000",
+  "kind": "change_request",
+  "title": "Example change request: a refused quantity shows the limit in its message",
+  "materials": [
+    {
+      "type": "ticket",
+      "ref": "SHOP-0000",
+      "note": "synthetic key for the fixture",
+      "reviewed": true
+    },
+    {
+      "type": "confluence",
+      "ref": "page id 0",
+      "note": "the requirement page, reviewed",
+      "reviewed": true
+    }
+  ],
+  "scope": [
+    {
+      "area": "message text of the refusal",
+      "in_scope": true,
+      "note": "one place in the cart"
+    }
+  ],
+  "route": "feature-qa",
+  "stories_expected": "one",
+  "questions": [],
+  "confirmed": {
+    "by_operator": true,
+    "at": "2026-12-07 13:03"
+  }
+}

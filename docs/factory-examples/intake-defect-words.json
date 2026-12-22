@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "example": true,
+  "key": "local-20261207-limit-message",
+  "kind": "defect",
+  "title": "No error text when the purchase limit is 0 in the product editor",
+  "materials": [
+    {
+      "type": "words",
+      "ref": "operator, chat of 2026-12-07",
+      "note": "The value 0 is refused (Save disabled, field red) but no message is shown.",
+      "reviewed": true
+    },
+    {
+      "type": "file",
+      "ref": "notes/limit-message/screenshot.png",
+      "note": "the editor with the red field",
+      "reviewed": true
+    }
+  ],
+  "scope": [
+    {
+      "area": "product editor: purchase limit validation message",
+      "in_scope": true,
+      "note": "text for 0 and for a negative value"
+    },
+    {
+      "area": "refusing the value",
+      "in_scope": false,
+      "note": "already works; only the text is missing"
+    }
+  ],
+  "route": "bugfix-ui",
+  "stories_expected": "one",
+  "questions": [
+    {
+      "text": "Which text should a refused 0 show?",
+      "source": "no requirement says",
+      "answer": null
+    }
+  ],
+  "confirmed": {
+    "by_operator": false,
+    "at": null
+  }
+}

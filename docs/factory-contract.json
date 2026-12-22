@@ -1,0 +1,435 @@
+{
+  "factory": {
+    "version": 1,
+    "status": "contract of the cycle; this repository ships the contract, the command and the verifier, not the runner",
+    "description": "/factory takes artefacts (a defect, a change request or a feature: a link, files, words), an agent works out the kind, the materials and the scope and confirms them with the operator, then a deterministic runner executes the cycle in the background and stops at the gates. The agent window starts it, answers the gates and reads the status.",
+    "state_dir": "runs/<KEY>/",
+    "files": {
+      "intake": "runs/<KEY>/intake.json (written by the intake agent after the operator's yes)",
+      "session": "runs/<KEY>/session.json (written by the runner only)",
+      "log": "runs/<KEY>/log.txt"
+    }
+  },
+  "key": {
+    "pattern": "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)+$",
+    "note": "A Jira key (SHOP-142) or a defect-report id (dr-1042). A defect told in words only gets local-<YYYYMMDD>-<slug> (same pattern), e.g. local-20261207-limit-message."
+  },
+  "kinds": {
+    "defect": {
+      "meaning": "Something works wrong. The symptom and the expected behaviour are the requirement; it is analysed and split into coverage like any other requirement.",
+      "stories": "exactly one: the ticket itself",
+      "factory_route": "bugfix-ui",
+      "tests_first": "a reproduction test, red on the base, then frozen"
+    },
+    "change_request": {
+      "meaning": "A change of existing behaviour with a requirement.",
+      "stories": "exactly one: the ticket itself",
+      "factory_route": "feature-qa",
+      "tests_first": "acceptance tests from the coverage matrix, red on the base, then frozen"
+    },
+    "feature": {
+      "meaning": "New behaviour: an epic, a BL or an OpenSpec change.",
+      "stories": "one or more, by the size of the feature",
+      "factory_route": "feature-qa",
+      "tests_first": "acceptance tests from the coverage matrix, red on the base, then frozen"
+    }
+  },
+  "material_types": {
+    "ticket": "A Jira key or URL.",
+    "spec": "An OpenSpec change folder or a requirement document in the repo.",
+    "confluence": "A Confluence page id or URL.",
+    "file": "Any other file: a screenshot, a log, a CSV.",
+    "link": "Any other URL.",
+    "words": "What the operator said in the chat; used when there is no ticket."
+  },
+  "gates": {
+    "intake": {
+      "after": "intake",
+      "operator_decides": "the kind, the materials and the scope are right"
+    },
+    "coverage": {
+      "after": "coverage",
+      "operator_decides": "the scenarios and the coverage matrix are right; the stories"
+    },
+    "acceptance": {
+      "after": "code",
+      "operator_decides": "the change and the QA report are accepted (per story)"
+    }
+  },
+  "steps": {
+    "intake": {
+      "name": "Intake",
+      "type": "human",
+      "phase": "Intake",
+      "scope": "run",
+      "gate": "intake",
+      "does": "The agent proposes kind, materials and scope; the operator confirms. Nothing is analysed or written before.",
+      "what": "The agent reads what you gave it and proposes the kind, the materials and the scope; you confirm. Nothing is analysed or written before your yes.",
+      "inside": [
+        "read the ticket, files and your words",
+        "classify: defect, change request or feature",
+        "list materials and what was opened",
+        "propose scope and route",
+        "you confirm or correct"
+      ],
+      "out": "intake.json with confirmed.by_operator",
+      "who": "you",
+      "outputs": [
+        "intake.json"
+      ],
+      "map_node": "intake",
+      "wave": 2
+    },
+    "coverage": {
+      "name": "Coverage",
+      "type": "script",
+      "phase": "Coverage",
+      "scope": "run",
+      "gate": null,
+      "does": "The requirement analysis and the scenarios: the epic-helper chain, and qa_contract cover, emit and verify. A defect is one requirement.",
+      "what": "Turns the requirements into scenarios and a matrix of which tests each scenario needs.",
+      "inside": [
+        "find the change (OpenSpec or the intake's own words for a defect)",
+        "build the matrix: scenarios against 7 sides, test ids",
+        "emit the QA contract",
+        "verify it strictly",
+        "derive the stories: one for a defect or CR, per capability for a feature"
+      ],
+      "out": "coverage.json and .md, qa-contract.json and .md, stories.md",
+      "who": "script",
+      "outputs": [
+        "coverage.json",
+        "stories.md"
+      ],
+      "map_node": "coverage",
+      "wave": 4
+    },
+    "coverage_review": {
+      "name": "Review",
+      "type": "human",
+      "phase": "Coverage",
+      "scope": "run",
+      "gate": "coverage",
+      "does": "The operator reads the matrix and the stories and approves.",
+      "what": "You read the matrix and the stories and approve them before anything is built.",
+      "inside": [
+        "read coverage.md and stories.md",
+        "talk through what is wrong in the chat",
+        "approve, or send back"
+      ],
+      "out": "an approved matrix and story split",
+      "who": "you",
+      "outputs": [],
+      "map_node": "coverage-review",
+      "wave": 4
+    },
+    "tests_first": {
+      "name": "Tests first",
+      "type": "script",
+      "phase": "Build",
+      "scope": "story",
+      "gate": null,
+      "does": "Tests before the code, from the scenarios: the factory's repro stage; red on the base, then frozen.",
+      "what": "The tests are written before the code, from the scenarios, and must fail on the unchanged code.",
+      "inside": [
+        "hand the story's slice of the contract to the code factory",
+        "run it to the repro stage",
+        "a test that fails for the ticket's reason is committed and frozen"
+      ],
+      "out": "a red, frozen repro test on the ticket branch",
+      "who": "script",
+      "outputs": [
+        "repro"
+      ],
+      "map_node": "repro",
+      "wave": 5
+    },
+    "code": {
+      "name": "Code",
+      "type": "script",
+      "phase": "Build",
+      "scope": "story",
+      "gate": null,
+      "does": "The code, the unit tests, the reviews, red/green: the factory's stages up to the draft PR.",
+      "what": "The change is made, tested and reviewed, up to the draft PR texts. Nothing is published.",
+      "inside": [
+        "implement the fix and its unit tests",
+        "tests, checkstyle, diff check",
+        "four reviews with fix rounds",
+        "red/green proof, evidence on the stack, triage",
+        "PR and Jira texts"
+      ],
+      "out": "the ticket branch with a commit and the delivery texts",
+      "who": "script",
+      "outputs": [
+        "branch",
+        "draft PR"
+      ],
+      "map_node": "implement",
+      "wave": 5
+    },
+    "acceptance": {
+      "name": "Accept",
+      "type": "human",
+      "phase": "Accept",
+      "scope": "story",
+      "gate": "acceptance",
+      "does": "The operator reads the factory's texts, the story's coverage and the gate report (runs/<KEY>/qa/<story>/gate-report.md) and accepts the story.",
+      "what": "You accept the story, with its coverage, the gate report and the factory's texts in front of you.",
+      "inside": [
+        "read the gate report of the story",
+        "read the factory's texts and the coverage",
+        "accept, or send back"
+      ],
+      "out": "the story accepted",
+      "who": "you",
+      "outputs": [],
+      "map_node": "qa-accept",
+      "wave": 6
+    },
+    "qa_walk": {
+      "name": "QA walk",
+      "type": "agent",
+      "phase": "QA Automation",
+      "scope": "story",
+      "gate": null,
+      "does": "The orchestrator (the /factory chat session, with /engineer as a subagent or by itself) walks the story's scenarios on the local stand and records the flows in runs/<KEY>/qa/<story>/flows.md. The runner writes a brief and waits.",
+      "what": "The orchestrator walks the story's scenarios on the local stand and records how each is done.",
+      "inside": [
+        "the runner writes a brief and waits",
+        "walk each scenario on the stand",
+        "record the flows",
+        "report with complete"
+      ],
+      "out": "runs/<KEY>/qa/<story>/flows.md",
+      "who": "agent",
+      "outputs": [
+        "flows"
+      ],
+      "map_node": "qa-explore",
+      "wave": 6
+    },
+    "qa_write": {
+      "name": "QA write",
+      "type": "agent",
+      "phase": "QA Automation",
+      "scope": "story",
+      "gate": null,
+      "does": "The orchestrator writes the deterministic autotests of the story into auto-tests/tests/experiments/<key>/test_<story>_*.py (local until the push). The runner writes a brief, waits, and checks that the tests collect.",
+      "what": "The orchestrator writes the story's deterministic autotests from the scenarios and the flows.",
+      "inside": [
+        "the runner writes a brief and waits",
+        "write test files into auto-tests/tests/experiments/<key>/",
+        "the runner checks that the tests collect"
+      ],
+      "out": "test_<story>_*.py, local until the push",
+      "who": "agent",
+      "outputs": [
+        "tests"
+      ],
+      "map_node": "qa-write",
+      "wave": 6
+    },
+    "qa_run": {
+      "name": "QA run",
+      "type": "script",
+      "phase": "QA Automation",
+      "scope": "story",
+      "gate": null,
+      "does": "Runs the pack on the local platform; writes the summary. No LLM.",
+      "what": "The story's autotests run on the local platform. No LLM.",
+      "inside": [
+        "run pytest on the pack",
+        "copy summary.md and results.json into the run"
+      ],
+      "out": "runs/<KEY>/qa/<story>/summary.md",
+      "who": "script",
+      "outputs": [
+        "qa-summary.md"
+      ],
+      "map_node": "qa-run",
+      "wave": 6
+    },
+    "manual_cases": {
+      "name": "Manual tests",
+      "type": "agent",
+      "phase": "Manual tests",
+      "scope": "story",
+      "gate": null,
+      "optional": "manual_tests",
+      "does": "Only when the intake has manual_tests: true. The orchestrator writes the story's manual test cases in the team's house format: the steps from the walked flows and the green autotests, the expected results from the spec and the QA contract; a difference between them is an open question, not a silent value. The runner writes a brief and waits.",
+      "what": "Manual test cases of the story, written from the steps the factory walked and automated.",
+      "inside": [
+        "the runner writes a brief and waits",
+        "group the story's scenarios into cases (one case per verifiable goal)",
+        "steps from flows.md and the autotests; expected results from the spec",
+        "open questions where the stand and the spec differ",
+        "report with complete"
+      ],
+      "out": "runs/<KEY>/qa/<story>/manual/TC-*.md",
+      "who": "agent",
+      "outputs": [
+        "manual cases"
+      ],
+      "map_node": null,
+      "wave": 9
+    },
+    "qa_xref": {
+      "name": "QA Cross-Reference",
+      "type": "agent",
+      "phase": "Finalize",
+      "scope": "run",
+      "gate": null,
+      "does": "After every story: the QA cross-reference of the whole run. The runner lists the findings (qa/xref/xref.md): manual cases against the autotests of the same ids and back, autotests that did not pass, ids covered only by hand or only by an autotest, ids credited to another story, duplicates, every pair of stories, and any id still uncovered. The orchestrator fixes the cases, the tests or covers.json, and records a decision for every finding (qa/xref/decisions.json: fixed, accepted or question); complete recomputes and refuses while an id is uncovered or a finding undecided. Questions go to the report as P2.",
+      "what": "Makes the coverage whole and consistent: manual cases checked against the autotests and back, the stories against each other.",
+      "inside": [
+        "the runner lists the findings in qa/xref/xref.md",
+        "manual cases against the autotests of the same scenarios, and back",
+        "the stories against each other: rules, messages, units, limits",
+        "fix cases, tests or covers; nothing stays uncovered",
+        "a decision per finding, report with complete"
+      ],
+      "out": "runs/<KEY>/qa/xref/xref.md, xref.json and decisions.json; fixed manual cases and covers",
+      "who": "agent",
+      "outputs": [
+        "xref.md",
+        "decisions.json"
+      ],
+      "map_node": null,
+      "wave": 10
+    },
+    "report": {
+      "name": "Done",
+      "type": "script",
+      "phase": "Finalize",
+      "scope": "run",
+      "gate": null,
+      "does": "When every story is done: one report of the work. Coverage and its counts; each story's autotests with the last run and its report folder, and the manual cases; the code factory's branch and the summary of the change; the open questions P1 (missed by the factory or put off at a gate), P2 (out of scope, seen on the way), P3 (warnings, risks, the orchestrator's own decisions).",
+      "what": "Sums up the run: coverage, autotests, code, and the questions left open (P1-P3).",
+      "inside": [
+        "coverage: the matrix and its counts",
+        "autotests: files, last run, report folder; manual cases",
+        "code: branch and the summary of the change",
+        "questions P1-P3 from report-notes.jsonl, the ledger and the code factory's risks"
+      ],
+      "out": "runs/<KEY>/final-report.md; the Run view shows it under Report -> Done",
+      "who": "script",
+      "outputs": [
+        "report"
+      ],
+      "map_node": null,
+      "wave": 10
+    }
+  },
+  "step_order": [
+    "intake",
+    "coverage",
+    "coverage_review",
+    "tests_first",
+    "code",
+    "acceptance",
+    "qa_walk",
+    "qa_write",
+    "qa_run",
+    "manual_cases",
+    "qa_xref",
+    "report"
+  ],
+  "step_order_note": "Per story the steps with scope=story repeat. The order follows the operator's /factory cycle (gate to check the code, then reproduce by scenarios and write autotests, as in mock.html). The factory map of SHOP-142 draws QA Automation before Accept; to reconcile in wave 8. The order is the same for every kind; the kind changes the route, the story rule and the tests_first meaning. manual_cases is optional (intake manual_tests: true): a step whose `optional` names an intake flag runs only when that flag is true, and is left out of the plan and the views otherwise. The run ends with `report` (run scope, after every story). Promoting the pack to suite=regression is not a step: after the operator publishes, `factory_run.py suite <KEY> [--tests ...]`.",
+  "suites": {
+    "smoke": {
+      "meaning": "Written on existing functionality and code.",
+      "runs_on": [
+        "qa",
+        "uat"
+      ],
+      "written_by": "/engineer"
+    },
+    "regression": {
+      "meaning": "Packs of tests written during a development: one pack per defect, change request or feature. Local until the feature is pushed; then the operator adds the pack, or part of it, to the suite.",
+      "ref_format": "regression[<KEY>, <KEY>]",
+      "ref_pattern": "^regression\\[[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)+(, ?[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)+)*\\]$",
+      "pack_states": [
+        "local",
+        "promoted"
+      ],
+      "groups_by_area": "later (not in the MVP)"
+    }
+  },
+  "states": {
+    "run": [
+      "intake_pending",
+      "running",
+      "waiting_gate",
+      "waiting_agent",
+      "failed",
+      "stopped",
+      "done"
+    ],
+    "step": [
+      "notrun",
+      "running",
+      "done",
+      "waiting",
+      "failed",
+      "skipped"
+    ]
+  },
+  "schemas": {
+    "intake": {
+      "required": [
+        "schema",
+        "key",
+        "kind",
+        "title",
+        "materials",
+        "scope",
+        "route",
+        "stories_expected",
+        "questions",
+        "confirmed"
+      ],
+      "schema": 1,
+      "fields": {
+        "key": "run key, see key.pattern",
+        "kind": "one of kinds",
+        "title": "one line",
+        "materials": "list of {type: material_types, ref: string, note: string, reviewed: bool}; at least one",
+        "scope": "list of {area: string, in_scope: bool, note: string}; at least one in_scope",
+        "route": "the factory route; must equal kinds[kind].factory_route unless route_reason is set",
+        "route_reason": "optional string",
+        "stories_expected": "'one' | 'several' | 'unknown'; a defect and a change request must be 'one'; only a feature may be 'several' or 'unknown'",
+        "questions": "list of {text: string, source: string, answer: string|null}",
+        "confirmed": "{by_operator: bool, at: string|null}; at must be set when by_operator is true",
+        "done_stories": "optional, features only: list of story ids (S1) that were done outside this run (by hand, an earlier run); their steps are skipped, and the next story goes back to the code factory's brief (a later story)",
+        "build": "optional, features: 'once' (default) or 'per_story'. once: the first story of the run hands the whole contract to the code factory and builds every story in one pass; the later stories' tests_first and code are done as 'built once'. per_story: each story goes back to brief with its slice",
+        "only_stories": "optional, features only: list of story ids (S1) this run makes; the other stories' steps are skipped as 'not in this run'. The first of them starts the code factory on an untouched ticket when done_stories is empty. Disjoint from done_stories",
+        "example": "optional bool: true for the fixtures under docs/factory-examples/",
+        "manual_tests": "optional bool: true adds the manual_cases step to every story (manual test cases next to the autotests)",
+        "children": "optional, features only: an epic's child tickets in build order, [{key, title, capabilities?}]; each child is one story (S1 the first). capabilities: the QA contract's capability paths of the child; without them the coverage step asks for runs/<KEY>/stories.json, the story override",
+        "build_ref": "optional: the product build the run tests on (a branch, tag or commit); the runner checks the local stack against it"
+      }
+    },
+    "session": {
+      "required": [
+        "schema",
+        "key",
+        "kind",
+        "state",
+        "steps",
+        "stories",
+        "suite"
+      ],
+      "schema": 1,
+      "fields": {
+        "state": "one of states.run",
+        "steps": "object: key -> {state: states.step, story: string|null, started: string|null, ended: string|null, note: string}; the key is a step id, or <step id>@<story id> for a step with scope=story; only a human step (waits for the operator) and an agent step (waits for the orchestrator, the chat session) are 'waiting'",
+        "stories": "list of {id: string, title: string, tests: int|null}; empty until the coverage step; a defect or a change request has at most one",
+        "suite": "{pack: string|null (a KEY), state: pack_states|null, ref: string|null (suite.regression.ref_pattern)}",
+        "waiting_for": "null, or {gate: gates key, story: string|null, since: string} when state is waiting_gate, or {step: an agent step id, story: string|null, since: string, brief: path} when state is waiting_agent; required in both",
+        "pid": "int: the runner's process; required while the state is running",
+        "chat": "optional {tool: 'claude', session: Claude Code session id}: the chat that last ran start, resume or complete; at each step end its tokens in the step window go to the ledger (agent, category chat), so QA steps run by the chat carry a cost. Unset in Cursor (no session id): price with factory_ledger.py report --usage"
+      }
+    }
+  }
+}
